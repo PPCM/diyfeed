@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test du logo par défaut</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .logo-test {
+      margin-bottom: 30px;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+    .logo-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 20px 0;
+    }
+    h1, h2 {
+      color: #333;
+    }
+    .logo {
+      margin: 10px 0;
+    }
+    .status {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    .success {
+      color: green;
+    }
+    .error {
+      color: red;
+    }
+    button {
+      background-color: #4CAF50;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+      font-size: 16px;
+      margin: 4px 2px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Test du logo par défaut</h1>
+  <p>Cette page teste l'affichage du logo par défaut en base64 utilisé dans l'application.</p>
+
+  <div class="logo-test">
+    <h2>Test 1: Logo par défaut en base64</h2>
+    <div class="logo-container">
+      <img id="logo1" class="logo" width="100" height="100" style="border-radius: 50%; border: 3px solid blue;" alt="Logo par défaut">
+      <div id="status1" class="status">Chargement...</div>
+    </div>
+  </div>
+
+  <div class="logo-test">
+    <h2>Test 2: Logo alternatif simple</h2>
+    <div class="logo-container">
+      <img id="logo2" class="logo" width="100" height="100" style="border-radius: 50%; border: 3px solid green;" alt="Logo alternatif">
+      <div id="status2" class="status">Chargement...</div>
+    </div>
+  </div>
+
+  <div class="logo-test">
+    <h2>Test 3: Autre image en base64</h2>
+    <div class="logo-container">
+      <img id="logo3" class="logo" width="100" height="100" style="border-radius: 50%; border: 3px solid purple;" alt="Autre logo en base64">
+      <div id="status3" class="status">Chargement...</div>
+    </div>
+  </div>
+
+  <button onclick="window.location.href='/'">Retour à l'application</button>
+
+  <script>
+    // Logo par défaut de l'application (même chaîne que dans les composants React)
+    const DEFAULT_STORE_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAsTAAALEwEAmpwYAAAGAGlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNS42LWMxNDUgNzkuMTYzNDk5LCAyMDE4LzA4LzEzLTE2OjQwOjIyICAgICAgICAiPiA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIiAvPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+YgAK2QAAABxpRE9UAAAAAgAAAAAAAAAgAAAAKAAAACAAAAAgAAABaSj0FVMAAACUSURBVHgB7NJBDQAhEMCwI3Jwgoz9t8GER9LYF1q2zN57zzA5W7KBsw0YYIABBhhggAEGGGCAAQYYYIABBhhggAEGGGCAAQYYYIABBhhggAEGGPg18Dp+YvvVAQMMMMAAAwwwwAADDDDAAAMMMMAAAwwwwAADDDDAAAMMMMAAAwwwwAADDHw2cJZ8zt6yq3r2wQADDLwe8AH8ZZnFuVXOEgAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyNS0wNi0wM1QyMjo0NDo1MSswMDowMCcNoKAAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjUtMDYtMDNUMjI6NDQ6NTErMDA6MDBWUBgcAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAEF6VFh0UmF3IHByb2ZpbGUgdHlwZSBpcHRjAAB4nOPyDAhxVigoyk/LzEnlUgADIwsuYwsTIxNLkxQDEyBEgDTDZAMYGwAAMF4qMXtFdD8AAAAASUVORK5CYII=';
+    
+    // Logo alternatif simple (un cercle rouge)
+    const SIMPLE_LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0icmVkIiAvPjwvc3ZnPg==';
+
+    // Autre logo en base64 (petit carré bleu)
+    const BLUE_SQUARE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAABlBMVEUAif8AAABfyF/4AAAAFklEQVQ4jWNgGAWjYBSMglEwCkYBAAMYAAE1PJHtAAAAAElFTkSuQmCC';
+
+    // Fonction pour tester un logo
+    function testLogo(logoData, logoElement, statusElement) {
+      if (!logoData) {
+        statusElement.textContent = "Erreur: Données de logo non définies";
+        statusElement.className = "status error";
+        return;
+      }
+
+      // Afficher les données du logo dans la console
+      console.log(`Test de logo: ${logoData.substring(0, 50)}...`);
+      console.log(`Longueur: ${logoData.length} caractères`);
+      
+      // Configurer les gestionnaires d'événements
+      logoElement.onload = function() {
+        statusElement.textContent = "Succès: Logo chargé correctement";
+        statusElement.className = "status success";
+        console.log(`Logo chargé avec succès: ${logoElement.id}`);
+      };
+      
+      logoElement.onerror = function() {
+        statusElement.textContent = "Erreur: Échec du chargement du logo";
+        statusElement.className = "status error";
+        console.error(`Échec du chargement du logo: ${logoElement.id}`);
+      };
+      
+      // Définir la source de l'image
+      logoElement.src = logoData;
+    }
+
+    // Exécuter les tests quand la page est chargée
+    window.onload = function() {
+      // Test 1: Logo par défaut
+      testLogo(
+        DEFAULT_STORE_LOGO,
+        document.getElementById('logo1'),
+        document.getElementById('status1')
+      );
+
+      // Test 2: Logo alternatif simple
+      testLogo(
+        SIMPLE_LOGO,
+        document.getElementById('logo2'),
+        document.getElementById('status2')
+      );
+
+      // Test 3: Autre image en base64
+      testLogo(
+        BLUE_SQUARE,
+        document.getElementById('logo3'),
+        document.getElementById('status3')
+      );
+    };
+  </script>
+</body>
+</html>

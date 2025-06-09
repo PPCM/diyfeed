@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Votre demande de devis DIYFeed</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .logo {
+            max-width: 150px;
+            height: auto;
+        }
+        .content {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 5px;
+        }
+        .quote-details {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .button {
+            display: inline-block;
+            background-color: #FF5722;
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .footer {
+            margin-top: 30px;
+            font-size: 12px;
+            color: #777;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>DIYFeed</h1>
+        <p>Votre partenaire pour l'impression 3D personnalisée</p>
+    </div>
+    
+    <div class="content">
+        <h2>Bonjour {{name}},</h2>
+        
+        <p>Nous avons bien reçu votre demande de devis. Notre équipe va l'examiner dans les plus brefs délais.</p>
+        
+        <div class="quote-details">
+            <h3>Détails de votre devis</h3>
+            <p><strong>Numéro de devis :</strong> {{quoteNumber}}</p>
+            <p><strong>Montant total estimé :</strong> {{totalAmount}} €</p>
+            <p><strong>Valable jusqu'au :</strong> {{validUntil}}</p>
+        </div>
+        
+        <p>Vous recevrez une notification dès que notre équipe aura validé votre devis. Vous pourrez alors le consulter et l'accepter depuis votre espace client.</p>
+        
+        <div style="text-align: center;">
+            <a href="https://diyfeed.com/account/quotes" class="button">Accéder à mon espace client</a>
+        </div>
+        
+        <p>Si vous avez des questions concernant votre devis, n'hésitez pas à nous contacter à l'adresse <a href="mailto:contact@diyfeed.com">contact@diyfeed.com</a>.</p>
+    </div>
+    
+    <div class="footer">
+        <p>© 2025 DIYFeed. Tous droits réservés.</p>
+        <p>Cet email a été envoyé automatiquement, merci de ne pas y répondre.</p>
+    </div>
+</body>
+</html>

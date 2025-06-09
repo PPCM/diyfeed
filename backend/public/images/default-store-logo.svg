@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none">
+  <!-- Fond de logo avec bordure légère -->
+  <circle cx="12" cy="12" r="11" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="0.5"/>
+  
+  <!-- Devanture de boutique élégante -->
+  <path d="M4 10h16" stroke="#6B7280" stroke-width="1.2"/>
+  
+  <!-- Corps du bâtiment -->
+  <path d="M5 10v7h14v-7" stroke="#6B7280" stroke-width="1.2" fill="#FEFEFE"/>
+  
+  <!-- Auvent coloré -->
+  <path d="M4 10c0,0 0,-3 2,-3h12c2,0 2,3 2,3" stroke="#6B7280" stroke-width="1" fill="#93C5FD"/>
+  
+  <!-- Porte centrale -->
+  <path d="M11 17v-5h2v5" stroke="#6B7280" stroke-width="1" fill="#E5E7EB"/>
+  
+  <!-- Poignée de porte -->
+  <circle cx="12.5" cy="14.5" r="0.3" fill="#6B7280"/>
+  
+  <!-- Vitrine gauche -->
+  <path d="M6 15v-3h4v3" stroke="#6B7280" stroke-width="0.8" fill="#EFF6FF"/>
+  
+  <!-- Vitrine droite -->
+  <path d="M14 15v-3h4v3" stroke="#6B7280" stroke-width="0.8" fill="#EFF6FF"/>
+  
+  <!-- Enseigne -->
+  <rect x="8" y="8" width="8" height="1.5" rx="0.5" fill="#6B7280" opacity="0.8"/>
+  
+  <!-- Trottoir -->
+  <path d="M5 17h14" stroke="#9CA3AF" stroke-width="0.8" stroke-dasharray="0.5,0.5"/>
+</svg>

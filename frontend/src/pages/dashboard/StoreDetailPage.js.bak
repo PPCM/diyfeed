@@ -1,0 +1,984 @@
+/**
+ * Page de détail d'une boutique pour le vendeur
+ * Permet au vendeur de gérer les détails de sa boutique
+ */
+
+import React, { useState, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import StoreLogo from '../../components/common/StoreLogo';
+
+// Le logo par défaut est maintenant importé depuis assets/default-store-logo.js
+
+import { useAuth } from '../../context/AuthContext';
+import { storeService } from '../../services/api.service';
+import notificationService from '../../services/notification.service';
+
+/**
+ * Composant de la page de détail d'une boutique
+ * @returns {JSX.Element} - Composant page de détail d'une boutique
+ */
+const StoreDetailPage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [store, setStore] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    contactEmail: '',
+    contactPhone: '',
+    address: {
+      street: '',
+      city: '',
+      zipCode: '',
+      country: ''
+    },
+    socialMedia: {
+      facebook: '',
+      instagram: '',
+      twitter: '',
+      linkedin: ''
+    },
+    businessHours: {
+      monday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+      tuesday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+      wednesday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+      thursday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+      friday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+      saturday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+      sunday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' }
+    },
+    logo: null
+  });
+  const [formErrors, setFormErrors] = useState({});
+  const [success, setSuccess] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [logoPreview, setLogoPreview] = useState(null);
+  const [logoRemoved, setLogoRemoved] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Charger les détails de la boutique au chargement de la page
+  useEffect(() => {
+    fetchStoreDetails();
+  }, [id]);
+
+  /**
+   * Récupérer les détails de la boutique
+   */
+  const fetchStoreDetails = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Vérifier si l'ID est valide avant de faire la requête
+      if (!id) {
+        setError('Identifiant de boutique invalide');
+        setLoading(false);
+        notificationService.error('Identifiant de boutique invalide');
+        return;
+      }
+      
+      const response = await storeService.getStore(id);
+      
+      if (response.success) {
+        const storeData = response.data;
+        console.log('Données reçues du serveur:', storeData);
+        
+        // Assurer une structure valide pour les horaires d'ouverture
+        const businessHours = storeData.businessHours || {};
+        const defaultHours = {
+          monday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          tuesday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          wednesday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          thursday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          friday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          saturday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          sunday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' }
+        };
+        
+        // Fusionner les horaires existants avec les horaires par défaut
+        const normalizedBusinessHours = { ...defaultHours };
+        
+        // S'assurer que chaque jour a une structure valide
+        Object.keys(defaultHours).forEach(day => {
+          if (businessHours[day]) {
+            normalizedBusinessHours[day] = {
+              open: businessHours[day].open || '',
+              close: businessHours[day].close || ''
+            };
+          }
+        });
+        
+        console.log('Horaires normalisés:', normalizedBusinessHours);
+        
+        setStore(storeData);
+        setFormData({
+          name: storeData.name,
+          description: storeData.description,
+          contactEmail: storeData.contactEmail,
+          contactPhone: storeData.contactPhone || '',
+          address: storeData.address || {
+            street: '',
+            city: '',
+            zipCode: '',
+            country: ''
+          },
+          socialMedia: storeData.socialMedia || {
+            facebook: '',
+            instagram: '',
+            twitter: '',
+            linkedin: ''
+          },
+          businessHours: normalizedBusinessHours,
+          logo: null
+        });
+      } else {
+        // Gérer le cas où la boutique n'est pas trouvée
+        setError(response.message || 'Boutique non trouvée');
+        notificationService.error(response.message || 'Boutique non trouvée');
+        // Rediriger vers la liste des boutiques après un court délai
+        setTimeout(() => {
+          navigate('/dashboard/stores');
+        }, 3000);
+      }
+      
+      setLoading(false);
+    } catch (err) {
+      setError('Erreur lors du chargement des détails de la boutique');
+      setLoading(false);
+      console.error(err);
+      notificationService.error('Erreur lors du chargement des détails de la boutique');
+    }
+  };
+
+  /**
+   * Gérer la soumission du formulaire de mise à jour
+   * @param {Event} e - Événement de soumission
+   */
+  const handleUpdateStore = async (e) => {
+    e.preventDefault();
+    
+    // Valider le formulaire
+    const errors = {};
+    if (!formData.name.trim()) errors.name = 'Le nom est requis';
+    if (!formData.description.trim()) errors.description = 'La description est requise';
+    if (!formData.contactEmail.trim()) errors.contactEmail = 'L\'email de contact est requis';
+    
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      
+      // Créons une copie du formData pour ne pas modifier l'original
+      let dataToSend = {...formData};
+      
+      // Si nous avons un logo et que ce n'est pas la valeur spéciale 'REMOVE'
+      if (formData.logo && formData.logo !== 'REMOVE' && typeof formData.logo !== 'string') {
+        try {
+          // Redimensionner l'image en 96x96 pixels
+          const resizedLogoFile = await resizeImage(formData.logo, 96, 96);
+          console.log('Logo redimensionné avec succès en 96x96');
+          dataToSend.logo = resizedLogoFile;
+        } catch (resizeError) {
+          console.error('Erreur lors du redimensionnement du logo:', resizeError);
+          // Continuer avec l'image originale si le redimensionnement échoue
+        }
+      }
+      
+      // Log des données envoyées au serveur
+      console.log('Données envoyées au serveur:', dataToSend);
+      
+      const response = await storeService.updateStore(id, dataToSend);
+      
+      if (response.success) {
+        const updatedStore = response.data;
+        console.log('Données reçues après mise à jour:', updatedStore);
+        
+        // Normaliser les horaires d'ouverture
+        const businessHours = updatedStore.businessHours || {};
+        const defaultHours = {
+          monday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          tuesday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          wednesday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          thursday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          friday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          saturday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' },
+          sunday: { isOpen: false, openMorning: '', closeMorning: '', openAfternoon: '', closeAfternoon: '' }
+        };
+        
+        // Fusionner les horaires existants avec les horaires par défaut
+        const normalizedBusinessHours = { ...defaultHours };
+        
+        // S'assurer que chaque jour a une structure valide
+        Object.keys(defaultHours).forEach(day => {
+          if (businessHours[day]) {
+            normalizedBusinessHours[day] = {
+              open: businessHours[day].open || '',
+              close: businessHours[day].close || ''
+            };
+          }
+        });
+        
+        setStore(updatedStore);
+        // Conserver les données mises à jour au lieu de les réinitialiser
+        setFormData({
+          name: updatedStore.name || '',
+          description: updatedStore.description || '',
+          contactEmail: updatedStore.contactEmail || '',
+          contactPhone: updatedStore.contactPhone || '',
+          address: updatedStore.address ? { 
+            street: updatedStore.address.street || '',
+            city: updatedStore.address.city || '',
+            zipCode: updatedStore.address.zipCode || '',
+            country: updatedStore.address.country || ''
+          } : {
+            street: '',
+            city: '',
+            zipCode: '',
+            country: ''
+          },
+          socialMedia: updatedStore.socialMedia || {
+            facebook: '',
+            instagram: '',
+            twitter: '',
+            linkedin: ''
+          },
+          businessHours: normalizedBusinessHours,
+          logo: null
+        });
+        setIsEditing(false);
+        setFormErrors({});
+        setSuccess(null);
+        setLogoPreview(null);
+        notificationService.success('Boutique mise à jour avec succès');
+      } else {
+        setError(response.message || 'Erreur lors de la mise à jour de la boutique');
+        notificationService.error(response.message || 'Erreur lors de la mise à jour de la boutique');
+      }
+      
+      setLoading(false);
+    } catch (err) {
+      setError('Erreur lors de la mise à jour de la boutique');
+      setLoading(false);
+      console.error(err);
+      notificationService.error('Erreur lors de la mise à jour de la boutique');
+    }
+  };
+
+  /**
+   * Gérer les changements dans le formulaire
+   * @param {Event} e - Événement de changement
+   */
+  const handleChange = (e) => {
+    const { name, value, files } = e.target;
+    
+    // Si le champ est un fichier (logo)
+    if (name === 'logo' && files && files[0]) {
+      const file = files[0];
+      
+      // Vérifier les dimensions minimales de l'image
+      checkImageDimensions(file, 96, 96)
+        .then(({ width, height }) => {
+          // Créer un URL pour l'aperçu
+          const previewUrl = URL.createObjectURL(file);
+          setLogoPreview(previewUrl);
+          setLogoRemoved(false);
+          setFormData(prev => ({
+            ...prev,
+            [name]: file
+          }));
+          // Effacer les erreurs précédentes
+          setFormErrors(prev => ({ ...prev, [name]: '' }));
+        })
+        .catch(error => {
+          // Afficher l'erreur de dimensions
+          setFormErrors(prev => ({ ...prev, [name]: error.message }));
+        });
+    }
+    // Si c'est un champ d'horaires d'ouverture
+    else if (name.startsWith('businessHours.')) {
+      const [day, field] = name.split('.').slice(1);
+      console.log(`Mise à jour des horaires pour ${day}, champ ${field}, valeur: ${value}`);
+      
+      // S'assurer que la structure existe
+      const currentHours = formData.businessHours || {};
+      const currentDayHours = currentHours[day] || { open: '', close: '' };
+      
+      setFormData(prev => {
+        // Créer une copie de l'état précédent pour éviter les mutations directes
+        const updatedBusinessHours = {
+          ...prev.businessHours
+        };
+        
+        // Mettre à jour le jour spécifique
+        updatedBusinessHours[day] = {
+          ...updatedBusinessHours[day],
+          [field]: value
+        };
+        
+        console.log('Nouveaux horaires:', updatedBusinessHours);
+        
+        return {
+          ...prev,
+          businessHours: updatedBusinessHours
+        };
+      });
+      
+      // Effacer les erreurs liées aux horaires
+      setFormErrors(prev => ({ ...prev, businessHours: '' }));
+    }
+    // Si c'est un champ d'adresse
+    else if (name.startsWith('address.')) {
+      const addressField = name.split('.')[1];
+      setFormData(prev => ({
+        ...prev,
+        address: {
+          ...prev.address,
+          [addressField]: value
+        }
+      }));
+    }
+    // Si c'est un champ de média social
+    else if (name.startsWith('socialMedia.')) {
+      const socialField = name.split('.')[1];
+      setFormData(prev => ({
+        ...prev,
+        socialMedia: {
+          ...prev.socialMedia,
+          [socialField]: value
+        }
+      }));
+    }
+    // Pour tous les autres champs
+    else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
+  };
+
+  /**
+   * Gestion de la suppression du logo
+   */
+  const handleRemoveLogo = () => {
+    // Marquer le logo comme supprimé
+    setLogoRemoved(true);
+    // Supprimer l'aperçu du logo
+    setLogoPreview(null);
+    // Mettre à jour le formData pour indiquer que le logo doit être supprimé
+    setFormData(prev => ({
+      ...prev,
+      logo: 'REMOVE', // Une valeur spéciale que le backend interprétera comme une demande de suppression
+    }));
+    // Effacer les erreurs liées au logo si elles existent
+    if (formErrors.logo) {
+      setFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors.logo;
+        return newErrors;
+      });
+    }
+  };
+
+  /**
+   * Gérer les changements dans le formulaire
+   * @param {Event} e - Événement de changement
+   */
+  // Fonction pour vérifier les dimensions d'une image
+  const checkImageDimensions = (file, minWidth, minHeight) => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const { width, height } = img;
+        if (width < minWidth || height < minHeight) {
+          reject(new Error(`L'image doit avoir une dimension minimale de ${minWidth}x${minHeight} pixels. Dimension actuelle: ${width}x${height}.`));
+        } else {
+          resolve({ width, height });
+        }
+      };
+      img.onerror = () => reject(new Error("Impossible de charger l'image pour vérifier ses dimensions."));
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
+  // Fonction pour redimensionner une image en préservant le ratio d'aspect
+  const resizeImage = (file, targetWidth, targetHeight) => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+        const ctx = canvas.getContext('2d');
+        
+        // Calcul des dimensions pour conserver le ratio et centrer l'image
+        const originalRatio = img.width / img.height;
+        const targetRatio = targetWidth / targetHeight;
+        
+        let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
+        
+        if (originalRatio > targetRatio) {
+          // Image plus large que l'espace cible
+          drawHeight = targetHeight;
+          drawWidth = drawHeight * originalRatio;
+          offsetX = (targetWidth - drawWidth) / 2;
+        } else {
+          // Image plus haute que l'espace cible
+          drawWidth = targetWidth;
+          drawHeight = drawWidth / originalRatio;
+          offsetY = (targetHeight - drawHeight) / 2;
+        }
+        
+        // Fond blanc pour les zones transparentes
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+        
+        // Dessiner l'image redimensionnée sur le canvas
+        ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+        
+        // Convertir le canvas en blob
+        canvas.toBlob((blob) => {
+          // Créer un nouveau fichier avec le même nom et type
+          const resizedFile = new File([blob], file.name, { type: file.type });
+          resolve(resizedFile);
+        }, file.type);
+      };
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
+  /**
+   * Fonction pour valider le formulaire
+   */
+  const validateForm = () => {
+    const errors = {};
+    if (!formData.name.trim()) errors.name = 'Le nom est requis';
+    if (!formData.description.trim()) errors.description = 'La description est requise';
+    if (!formData.contactEmail.trim()) errors.contactEmail = "L'email de contact est requis";
+    return errors;
+  };
+  
+  if (loading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex justify-center items-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative">
+          {error}
+        </div>
+      </div>
+    );
+  }
+
+  if (!store) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded relative">
+          Boutique non trouvée
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-gray-800">
+          {isEditing ? 'Modifier la boutique' : store.name}
+        </h1>
+        {!isEditing && (
+          <button
+            onClick={() => setIsEditing(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
+          >
+            Modifier
+          </button>
+        )}
+      </div>
+
+      {/* Message de succès */}
+      {success && (
+        <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-6">
+          {success}
+        </div>
+      )}
+
+      {isEditing ? (
+        <div className="bg-white rounded-lg shadow-md p-6">
+          <form onSubmit={handleUpdateStore}>
+            {/* Logo de la boutique */}
+            <div className="mb-6">
+              <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="logo">
+                Logo de la boutique
+              </label>
+              <div className="mt-2 flex items-center">
+                <div className="flex items-center">
+                  {/* Zone du logo avec overlay et bouton de suppression */}
+                  <div className="relative mr-4">
+                    {/* Conteneur global avec détection de survol */}
+                    <div className="relative w-24 h-24 group">
+                      {/* Le logo lui-même */}
+                      <div 
+                        className="w-full h-full rounded-full overflow-hidden cursor-pointer border-4 border-white hover:border-blue-200 transition-all duration-150"
+                        onClick={() => document.getElementById('logo').click()}
+                      >
+                        {/* Affichage conditionnel du logo */}
+                        {logoPreview ? (
+                          <div className="w-full h-full flex items-center justify-center overflow-hidden">
+                            <img src={logoPreview} alt="Aperçu du logo" className="min-w-full min-h-full object-cover" />
+                          </div>
+                        ) : store && store.logo && !logoRemoved ? (
+                          <StoreLogo
+                            logo={store.logo}
+                            alt="Logo actuel"
+                            className="w-full h-full"
+                            size={96}
+                          />
+                        ) : (
+                          <StoreLogo
+                            logo={null}
+                            alt="Logo par défaut"
+                            className="w-full h-full"
+                            size={96}
+                          />
+                        )}
+                      </div>
+                      
+                      {/* Overlay avec icône stylo (pour indiquer modification possible) */}
+                      <div className="absolute inset-0 rounded-full bg-black bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center transition-all duration-150 cursor-pointer"
+                        onClick={() => document.getElementById('logo').click()}
+                      >
+                        <div className="text-white opacity-0 group-hover:opacity-100">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                          </svg>
+                        </div>
+                      </div>
+                      
+                      {/* Bouton de suppression synchronisé avec l'overlay */}
+                      {(logoPreview || (store && store.logo && !logoRemoved)) && (
+                        <div className="absolute -top-2 -right-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                          <button 
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation(); // Empêcher le clic de déclencher l'upload
+                              
+                              // Toujours afficher le logo par défaut après un clic sur la croix
+                              setLogoPreview(null);
+                              if (document.getElementById('logo')) {
+                                document.getElementById('logo').value = '';
+                              }
+                              
+                              // Indiquer que le logo doit être supprimé lors de la sauvegarde
+                              setFormData(prev => ({ ...prev, logo: 'REMOVE' }));
+                              setLogoRemoved(true);
+                            }}
+                            style={{boxShadow: '0 0 0 2px white, 0 0 5px 1px rgba(0,0,0,0.5)'}}
+                            className="bg-white text-gray-700 rounded-full w-6 h-6 flex items-center justify-center hover:bg-black hover:bg-opacity-40 hover:text-white focus:outline-none"
+                            title="Supprimer le logo"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* Champ de fichier caché et instructions */}
+                  <div>
+                    <input
+                      type="file"
+                      id="logo"
+                      name="logo"
+                      accept=".png, .jpg, .jpeg, .gif, image/*"
+                      onChange={handleChange}
+                      className="hidden"
+                      aria-label="Sélectionner un logo"
+                    />
+                    <span className="text-sm text-gray-500">Cliquez sur le logo pour le modifier</span>
+                  </div>
+                </div>
+              </div>
+              {formErrors.logo && (
+                <p className="text-red-500 text-xs mt-1">{formErrors.logo}</p>
+              )}
+            </div>
+
+            {/* Nom de la boutique */}
+            <div className="mb-4">
+              <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="name">
+                Nom de la boutique *
+              </label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 ${
+                  formErrors.name ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:ring-blue-200'
+                }`}
+              />
+              {formErrors.name && (
+                <p className="text-red-500 text-xs mt-1">{formErrors.name}</p>
+              )}
+            </div>
+            <div className="mb-4">
+              <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="description">
+                Description *
+              </label>
+              <textarea
+                id="description"
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 ${
+                  formErrors.description ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:ring-blue-200'
+                }`}
+                rows="4"
+              ></textarea>
+              {formErrors.description && (
+                <p className="text-red-500 text-xs mt-1">{formErrors.description}</p>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="contactEmail">
+                  Email de contact *
+                </label>
+                <input
+                  type="email"
+                  id="contactEmail"
+                  name="contactEmail"
+                  value={formData.contactEmail}
+                  onChange={handleChange}
+                  className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 ${
+                    formErrors.contactEmail ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:ring-blue-200'
+                  }`}
+                />
+                {formErrors.contactEmail && (
+                  <p className="text-red-500 text-xs mt-1">{formErrors.contactEmail}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="contactPhone">
+                  Téléphone
+                </label>
+                <input
+                  type="tel"
+                  id="contactPhone"
+                  name="contactPhone"
+                  value={formData.contactPhone}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200"
+                />
+                                businessHours: {
+                                  ...prev.businessHours,
+                                  [day]: {
+                                    ...prev.businessHours[day],
+                                    isOpen: isChecked
+                                  }
+                                }
+                              }));
+                            }}
+                            className="w-4 h-4 text-blue-600 mr-2"
+                          />
+                          <label htmlFor={`isOpen-${day}`} className="font-medium text-gray-700">{dayName}</label>
+                        </div>
+                      </div>
+                      
+                      {hours.isOpen && (
+                        <div className="pl-6">
+                          <div className="mb-3">
+                            <label className="block text-sm font-medium text-gray-600 mb-1">Matin</label>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label className="block text-xs text-gray-500 mb-1">Ouverture</label>
+                                <input
+                                  type="time"
+                                  name={`businessHours.${day}.openMorning`}
+                                  value={hours.openMorning || ''}
+                                  onChange={handleChange}
+                                  className="w-full px-2 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-200"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-gray-500 mb-1">Fermeture</label>
+                                <input
+                                  type="time"
+                                  name={`businessHours.${day}.closeMorning`}
+                                  value={hours.closeMorning || ''}
+                                  onChange={handleChange}
+                                  className="w-full px-2 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-200"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-gray-600 mb-1">Après-midi</label>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label className="block text-xs text-gray-500 mb-1">Ouverture</label>
+                                <input
+                                  type="time"
+                                  name={`businessHours.${day}.openAfternoon`}
+                                  value={hours.openAfternoon || ''}
+                                  onChange={handleChange}
+                                  className="w-full px-2 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-200"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-gray-500 mb-1">Fermeture</label>
+                                <input
+                                  type="time"
+                                  name={`businessHours.${day}.closeAfternoon`}
+                                  value={hours.closeAfternoon || ''}
+                                  onChange={handleChange}
+                                  className="w-full px-2 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-200"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <p className="text-sm text-gray-500 mt-2">Laissez vide pour indiquer que la boutique est fermée ce jour-là</p>
+              </div>
+            </div>
+            <div className="mb-4">
+              <h3 className="text-gray-700 text-sm font-bold mb-2">Adresse</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <input
+                    type="text"
+                    name="address.street"
+                    value={formData.address ? formData.address.street : ''}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 mb-2"
+                    placeholder="Rue"
+                  />
+                  <input
+                    type="text"
+                    name="address.city"
+                    value={formData.address ? formData.address.city : ''}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200"
+                    placeholder="Ville"
+                  />
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    name="address.zipCode"
+                    value={formData.address ? formData.address.zipCode : ''}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 mb-2"
+                    placeholder="Code postal"
+                  />
+                  <input
+                    type="text"
+                    name="address.country"
+                    value={formData.address ? formData.address.country : ''}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200"
+                    placeholder="Pays"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="mb-4">
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Spécialités
+              </label>
+              <div className="flex flex-wrap gap-2 mb-2">
+                {formData.specialties && formData.specialties.length > 0 ? (
+                  formData.specialties.map((specialty, index) => (
+                    <div key={index} className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded flex items-center relative">
+                      {specialty}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSpecialty(specialty)}
+                        className="absolute top-0 right-0 text-blue-600 hover:text-blue-800"
+                      >
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <span className="text-gray-500">Aucune spécialité ajoutée</span>
+                )}
+              </div>
+              <div className="flex">
+                <input
+                  type="text"
+                  id="specialty-input"
+                  name="specialty"
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  placeholder="Ajouter une spécialité"
+                />
+                <button
+                  type="button"
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-r-lg transition-colors"
+                  onClick={() => {
+                    const specialtyInput = document.getElementById('specialty-input');
+                    const specialty = specialtyInput.value.trim();
+                    
+                    if (specialty && !formData.specialties.includes(specialty)) {
+                      setFormData({
+                        ...formData,
+                        specialties: [...formData.specialties, specialty]
+                      });
+                      specialtyInput.value = '';
+                    }
+                  }}
+                >
+                  Ajouter
+                </button>
+              </div>
+            </div>
+            <div className="flex justify-end mt-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditing(false);
+                  setFormData(store); // Réinitialiser formData aux valeurs actuelles de la boutique
+                  setLogoPreview(null); // Réinitialiser l'aperçu du logo
+                  setLogoRemoved(false); // Réinitialiser l'état de suppression du logo
+                  setFormErrors({}); // Effacer les erreurs de formulaire
+                }}
+                className="ml-2 bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded-lg transition-colors"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                className="ml-4 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
+              >
+                Enregistrer
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-lg shadow-md overflow-hidden">
+              <div className="h-48 bg-gray-200 relative">
+                <StoreLogo
+                  logo={store.logo}
+                  alt={`Logo ${store.name}`}
+                  className="w-24 h-24 absolute bottom-0 left-6 transform translate-y-1/2 rounded-full border-4 border-white object-cover"
+                  size={96}
+                />
+                {store.isVerified && (
+                  <div className="absolute top-4 right-4 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                    Vérifié
+                  </div>
+                )}
+              </div>
+              <div className="pt-16 px-6 pb-6">
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">{store.name}</h2>
+                <div className="flex items-center mb-4">
+                  <div className="flex text-yellow-400">
+                    {[...Array(5)].map((_, i) => (
+                      <svg key={i} className={`w-5 h-5 ${i < Math.floor(store.rating.average) ? 'fill-current' : 'text-gray-300'}`} viewBox="0 0 20 20">
+                        <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
+                      </svg>
+                    ))}
+                  </div>
+                  <span className="text-gray-600 text-sm ml-2">
+                    {store.rating.average.toFixed(1)} ({store.rating.count} avis)
+                  </span>
+                </div>
+                <p className="text-gray-700 mb-6">{store.description}</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-800 mb-2">Contact</h3>
+                    <p className="text-gray-600 mb-1">
+                      <span className="font-medium">Email:</span> {store.contactEmail}
+                    </p>
+                    <p className="text-gray-600 mb-1">
+                      <span className="font-medium">Téléphone:</span> {store.contactPhone}
+                    </p>
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-800 mb-2">Adresse</h3>
+                    {store.address ? (
+                      <>
+                        <p className="text-gray-600 mb-1">{store.address.street}</p>
+                        <p className="text-gray-600 mb-1">
+                          {store.address.zipCode} {store.address.city}
+                        </p>
+                        <p className="text-gray-600">{store.address.country}</p>
+                      </>
+                    ) : (
+                      <p className="text-gray-600">Adresse non spécifiée</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">Spécialités</h3>
+              <div className="flex flex-wrap gap-2">
+                {store.specialties && Array.isArray(store.specialties) && store.specialties.length > 0 ? (
+                  store.specialties.map((specialty, index) => (
+                    <span key={index} className="bg-gray-100 text-gray-800 text-sm px-3 py-1 rounded-full">
+                      {specialty}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-gray-500">Aucune spécialité</span>
+                )}
+              </div>
+            </div>
+            <div className="bg-white rounded-lg shadow-md p-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">Horaires d'ouverture</h3>
+              <div className="space-y-2">
+                {store.businessHours && Array.isArray(store.businessHours) && store.businessHours.length > 0 ? (
+                  store.businessHours.map((hours, index) => (
+                    <div key={index} className="flex justify-between">
+                      <span className="font-medium text-gray-700">{hours.day}</span>
+                      <span className="text-gray-600">
+                        {hours.open && hours.close 
+                          ? `${hours.open} - ${hours.close}` 
+                          : 'Fermé'}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-gray-500">Aucun horaire défini</div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default StoreDetailPage;

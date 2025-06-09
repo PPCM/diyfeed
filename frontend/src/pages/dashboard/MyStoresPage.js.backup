@@ -1,0 +1,7 @@
+/**
+ * Logo par défaut pour les boutiques sans logo personnalisé
+ * Format SVG encodé en base64, compatible avec tous les navigateurs
+ */
+
+// Logo SVG simple - cercle avec les initiales "DS" (Default Store)
+export const DEFAULT_STORE_LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiB2aWV3Qm94PSIwIDAgMTAwIDEwMCI+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI1MCIgcj0iNDUiIGZpbGw9IiM0MjQyNDIiIC8+CiAgPHRleHQgeD0iNTAiIHk9IjU4IiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjZmZmZmZmIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5EUzwvdGV4dD4KPC9zdmc+';

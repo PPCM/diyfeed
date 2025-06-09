@@ -1,0 +1,53 @@
+/**
+ * Styles pour les icônes du dashboard
+ * Utilise des caractères Unicode pour représenter les icônes
+ */
+
+/* Icônes de base */
+.icon-home::before {
+  content: "🏠";
+}
+
+.icon-file::before {
+  content: "📄";
+}
+
+.icon-document-text::before {
+  content: "📝";
+}
+
+.icon-user::before {
+  content: "👤";
+}
+
+.icon-users::before {
+  content: "👥";
+}
+
+.icon-store::before {
+  content: "🏪";
+}
+
+.icon-cube::before {
+  content: "📦";
+}
+
+.icon-shopping-cart::before {
+  content: "🛒";
+}
+
+.icon-cog::before {
+  content: "⚙️";
+}
+
+.icon-logout::before {
+  content: "🚪";
+}
+
+/* Ajustements pour l'affichage des icônes */
+[class^="icon-"] {
+  display: inline-block;
+  width: 20px;
+  text-align: center;
+  font-size: 16px;
+}
